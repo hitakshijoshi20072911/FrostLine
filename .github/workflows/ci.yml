@@ -60,7 +60,7 @@ jobs:
           clang-format --version
           find engine/src engine/include engine/tests bots -name '*.cpp' -o -name '*.hpp' \
             | xargs clang-format --dry-run --Werror
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Web (Prettier)
