@@ -11,7 +11,7 @@ RUN cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DFROSTLINE_BUILD_TESTS=OFF \
     && cmake --build build --parallel
 
 # Stage 2: the Python server, with the compiled binaries copied in.
-FROM python:3.12-slim-bookworm
+FROM python:3.15-slim-bookworm
 RUN apt-get update \
     && apt-get install -y --no-install-recommends libstdc++6 \
     && rm -rf /var/lib/apt/lists/* \
