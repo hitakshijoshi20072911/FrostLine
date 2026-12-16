@@ -37,6 +37,22 @@ arena serve                           # opens the web app on http://127.0.0.1:80
 
 Prefer containers? `docker compose up --build` builds everything and serves the app on port 8000.
 
+## Troubleshooting
+
+**`arena build` fails because there is no C++ compiler (Windows).** Install Visual Studio 2022 Build Tools and tick
+the **Desktop development with C++** workload. Open a new terminal, then run `arena doctor`. CMake finds the compiler
+even when `cl` is not on your PATH, so a compiler warning from `arena doctor` is fine.
+
+**`python` is not found.** On Windows, check `py --version`. If the `py` launcher works, use `py -m venv .venv` in
+place of `python -m venv .venv`. If not, reinstall Python 3.11+ from python.org, tick **Add python.exe to PATH**, then
+open a new terminal.
+
+**`arena: command not found`.** The virtual environment is not active. From the repository root, run
+`source .venv/bin/activate` (macOS, Linux, Git Bash), `.venv\Scripts\Activate.ps1` (PowerShell) or
+`.venv\Scripts\activate` (cmd), then run `pip install -e "server[dev]"` if you have not already.
+
+**Port 8000 is already in use.** Run `arena serve --port 8001` and open <http://127.0.0.1:8001>.
+
 ## How a match works
 
 1. The engine starts both bots and sends each an `init` message with the map.
