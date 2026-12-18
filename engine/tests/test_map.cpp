@@ -52,11 +52,30 @@ TEST_CASE("pine and rock count as the same wall for symmetry") {
   CHECK(parse_rows(rows).map.has_value());
 }
 
+TEST_CASE("a 64x64 map is accepted") {
+  std::vector<std::string> rows(64, std::string(64, '.'));
+  rows[0][0] = 'A';
+  rows[63][63] = 'B';
+  rows[1][1] = '*';
+  rows[62][62] = '*';
+  const MapLoadResult result = parse_rows(rows);
+  REQUIRE(result.map.has_value());
+  CHECK(result.map->width == 64);
+  CHECK(result.map->height == 64);
+}
+
 TEST_CASE("structural problems are reported") {
   SUBCASE("unknown character") {
     auto rows = kCornerMap;
     rows[1][1] = '?';
     CHECK(has_error_containing(parse_rows(rows), "unknown character"));
+  }
+  SUBCASE("non-string row") {
+    nlohmann::json rows = kCornerMap;
+    rows[0] = 42;
+    const auto result = parse_map(nlohmann::json{{"name", "test"}, {"rows", rows}});
+    CHECK_FALSE(result.map.has_value());
+    CHECK(has_error_containing(result, "must be a string"));
   }
   SUBCASE("ragged rows") {
     auto rows = kCornerMap;
@@ -65,6 +84,16 @@ TEST_CASE("structural problems are reported") {
   }
   SUBCASE("too small") {
     CHECK(has_error_containing(parse_rows({"A..*", "*..B", "....", "...."}), "between 8x8 and 64x64"));
+  }
+  SUBCASE("too wide") {
+    std::vector<std::string> rows(8, std::string(65, '.'));
+    rows[0][0] = 'A';
+    rows[0][64] = 'B';
+    rows[1][1] = '*';
+    rows[1][63] = '*';
+    const auto result = parse_rows(rows);
+    CHECK_FALSE(result.map.has_value());
+    CHECK(has_error_containing(result, "between 8x8 and 64x64"));
   }
   SUBCASE("missing base") {
     auto rows = kCornerMap;
@@ -80,6 +109,16 @@ TEST_CASE("structural problems are reported") {
   SUBCASE("missing name") {
     const auto result = parse_map(nlohmann::json{{"rows", kCornerMap}});
     CHECK(has_error_containing(result, "\"name\""));
+  }
+  SUBCASE("empty name") {
+    const auto result = parse_map(nlohmann::json{{"name", ""}, {"rows", kCornerMap}});
+    CHECK_FALSE(result.map.has_value());
+    CHECK(has_error_containing(result, "non-empty string"));
+  }
+  SUBCASE("name longer than 40 characters") {
+    const auto result = parse_map(nlohmann::json{{"name", std::string(41, 'a')}, {"rows", kCornerMap}});
+    CHECK_FALSE(result.map.has_value());
+    CHECK(has_error_containing(result, "at most 40 characters"));
   }
 }
 
