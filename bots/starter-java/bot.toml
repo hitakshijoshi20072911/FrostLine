@@ -1,0 +1,7 @@
+name = "java-starter"
+display_name = "Java Starter"
+author = "frostline-team"
+language = "custom"
+command = ["java", "Bot.java"]
+avatar = "builtin/snow-hare"
+description = "A Java 11+ starter bot using BFS pathfinding to capture unclaimed tiles and crystals."
