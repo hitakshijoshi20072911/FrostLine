@@ -48,6 +48,19 @@ def test_full_bleed_photo_becomes_a_round_token() -> None:
     assert sprite.load()[0, 0][3] == 0
 
 
+def test_small_dark_eyes_survive_at_24px() -> None:
+    image = Image.new("RGB", (300, 300), (200, 220, 235))
+    draw = ImageDraw.Draw(image)
+    draw.ellipse((50, 40, 250, 270), fill=(232, 180, 138))
+    for x in (110, 190):
+        draw.ellipse((x - 5, 122, x + 5, 132), fill=(20, 20, 20))
+
+    px = pixelate(png_bytes(image), 24).load()
+
+    for columns in (range(7, 12), range(13, 18)):
+        assert any(sum(px[x, y][:3]) < 300 for x in columns for y in range(8, 14)), "an eye was lost"
+
+
 def test_non_images_are_rejected() -> None:
     with pytest.raises(AvatarError, match="could not read"):
         pixelate(b"definitely not a picture")

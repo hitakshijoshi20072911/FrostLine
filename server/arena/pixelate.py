@@ -1,6 +1,6 @@
 """Turns an uploaded picture into a pixel-art avatar that matches the built-in sprites.
 
-Pipeline: square crop -> shrink with box filter -> cut out the background ->
+Pipeline: square crop -> contrast-weighted shrink -> cut out the background ->
 snap colours to the game's natural palette -> draw a 1px dark outline.
 Images are tiny (16-32 px), so plain Pillow pixel access is fast enough.
 """
@@ -10,10 +10,11 @@ from __future__ import annotations
 import io
 from collections import deque
 
-from PIL import Image, ImageOps, UnidentifiedImageError
+from PIL import Image, ImageFilter, ImageOps, UnidentifiedImageError
 
 SIZES = (16, 24, 32)
 MAX_SOURCE_PIXELS = 4096 * 4096  # refuse decompression bombs early
+DETAIL = 8  # source samples per sprite pixel, along each axis
 
 OUTLINE = (43, 36, 33)
 # Natural colours shared with the built-in art (see assets/palette.json).
@@ -100,6 +101,30 @@ def _square(image: Image.Image) -> Image.Image:
     return image.crop((left, top, left + side, top + side))
 
 
+def _shrink(image: Image.Image, inner: int) -> Image.Image:
+    """Downscale that favours pixels unlike their surroundings, so eyes are not averaged away."""
+    big = image.convert("RGB").resize((inner * DETAIL, inner * DETAIL), Image.Resampling.BOX)
+    guide = big.resize((inner, inner), Image.Resampling.BOX).filter(ImageFilter.SMOOTH)
+    source, reference = _grid(big), _grid(guide)
+    out = Image.new("RGB", (inner, inner))
+    for y in range(inner):
+        for x in range(inner):
+            block = [
+                p for row in source[y * DETAIL : (y + 1) * DETAIL] for p in row[x * DETAIL : (x + 1) * DETAIL]
+            ]
+            weights = [_distance(p, reference[y][x]) for p in block]
+            total = sum(weights)
+            if total:
+                red, green, blue = (
+                    round(sum(w * p[c] for w, p in zip(weights, block, strict=True)) / total)
+                    for c in range(3)
+                )
+                out.putpixel((x, y), (red, green, blue))
+            else:
+                out.putpixel((x, y), reference[y][x][:3])
+    return out
+
+
 def _background_mask(grid: Grid) -> list[list[bool]]:
     """True where a pixel is background: transparent, or similar to the border and connected to it."""
     size = len(grid)
@@ -138,20 +163,28 @@ def pixelate(data: bytes, size: int = 24) -> Image.Image:
     if size not in SIZES:
         raise AvatarError(f"size must be one of {SIZES}")
     inner = size - 2  # leave a 1px ring for the outline
-    small = _square(_load(data)).resize((inner, inner), Image.Resampling.BOX)
+    square = _square(_load(data))
+    small = square.resize((inner, inner), Image.Resampling.BOX)
 
     mask = _background_mask(_grid(small))
     opaque = sum(not cell for row in mask for cell in row)
     if opaque > 0.92 * inner * inner or opaque < 0.15 * inner * inner:
         mask = _round_mask(inner)
 
-    quantized = small.convert("RGB").quantize(palette=_palette_image(), dither=Image.Dither.NONE)
+    quantized = _shrink(square, inner).quantize(palette=_palette_image(), dither=Image.Dither.NONE)
     colours = _grid(quantized)
+    flat_colours = _grid(small.convert("RGB").quantize(palette=_palette_image(), dither=Image.Dither.NONE))
     sprite: Grid = [[CLEAR] * size for _ in range(size)]
     for y in range(inner):
         for x in range(inner):
             if not mask[y][x]:
-                sprite[y + 1][x + 1] = colours[y][x]
+                # Cells on the silhouette blend with the background, which contrast weighting exaggerates.
+                rim = any(
+                    mask[ny][nx]
+                    for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1))
+                    if 0 <= nx < inner and 0 <= ny < inner
+                )
+                sprite[y + 1][x + 1] = flat_colours[y][x] if rim else colours[y][x]
 
     # Outline: any transparent pixel touching an opaque one becomes dark ink.
     solid = {(x, y) for y in range(size) for x in range(size) if sprite[y][x][3] == 255}
