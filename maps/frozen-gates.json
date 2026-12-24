@@ -1,0 +1,19 @@
+{
+  "name": "Frozen Gates",
+  "author": "vritika-sheth",
+  "description": "Scattered walls split the field, with six crystals to fight over.",
+  "rows": [
+    "........*...",
+    ".A...T......",
+    "....TT...#..",
+    ".##......#..",
+    "...*......*.",
+    ".....#..T...",
+    "...T..#.....",
+    ".*......*...",
+    "..#......##.",
+    "..#...TT....",
+    "......T...B.",
+    "...*........"
+  ]
+}
