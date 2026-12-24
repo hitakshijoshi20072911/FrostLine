@@ -21,33 +21,38 @@ function getSavedPlaybackSpeed() {
 }
 
 export async function renderBattle(view, route, arg) {
-  const [bots, maps, avatars] = await Promise.all([api.bots(), api.maps(), api.avatars()]);
-  const playable = bots.filter((b) => b.available);
-  if (playable.length < 2) {
-    mount(
-      view,
-      h(
-        "section",
-        { class: "panel notice" },
-        h("h1", { text: "Not enough bots yet" }),
-        h("p", {
-          text: "The arena needs two available bots. Run `arena build` so the C++ bot is compiled, then reload.",
-        }),
-      ),
-    );
-    return null;
+  // The catalog is optional: when there is no server (static hosting) the page
+  // still renders so a dropped replay can be watched.
+  let bots = [];
+  let maps = [];
+  let avatars = [];
+  let serverAvailable = false;
+  try {
+    [bots, maps, avatars] = await Promise.all([api.bots(), api.maps(), api.avatars()]);
+    serverAvailable = true;
+  } catch {
+    serverAvailable = false;
   }
 
   const byName = new Map(bots.map((b) => [b.name, b]));
-  const pickDefault = (i) => (byName.get(DEFAULT_PICKS[i])?.available ? DEFAULT_PICKS[i] : playable[i].name);
+  const playable = bots.filter((b) => b.available);
+  const pickDefault = (i) => {
+    if (byName.get(DEFAULT_PICKS[i])?.available) return DEFAULT_PICKS[i];
+    return playable[i]?.name ?? null;
+  };
+
   const state = {
-    picks: [0, 1].map((i) => ({ bot: pickDefault(i), avatar: byName.get(pickDefault(i)).avatar })),
-    map: maps.some((m) => m.slug === DEFAULT_MAP) ? DEFAULT_MAP : maps[0].slug,
+    picks: [0, 1].map((i) => {
+      const name = pickDefault(i);
+      return name ? { bot: name, avatar: byName.get(name).avatar } : { bot: null, avatar: null };
+    }),
+    map: maps.some((m) => m.slug === DEFAULT_MAP) ? DEFAULT_MAP : (maps[0]?.slug ?? null),
     seed: "",
     rated: false,
     replay: null,
     matchId: null,
     busy: false,
+    serverAvailable,
   };
   const initialPlaybackSpeed = getSavedPlaybackSpeed();
   if (route === "battle" && byName.get(arg)?.available) {
@@ -64,6 +69,8 @@ export async function renderBattle(view, route, arg) {
   const log = h("ol", { class: "log__list" });
 
   const startButton = h("button", { class: "btn btn--primary", type: "button", onclick: startBattle }, "Start battle");
+  if (!serverAvailable || playable.length < 2) startButton.disabled = true;
+
   const setup = h(
     "section",
     { class: "panel setup", "aria-labelledby": "setup-title" },
@@ -82,13 +89,14 @@ export async function renderBattle(view, route, arg) {
           max: 2147483647,
           placeholder: "random",
           class: "input",
+          disabled: !serverAvailable,
           oninput: (e) => (state.seed = e.target.value),
         }),
       ),
       h(
         "label",
         { class: "check" },
-        h("input", { type: "checkbox", onchange: (e) => (state.rated = e.target.checked) }),
+        h("input", { type: "checkbox", disabled: !serverAvailable, onchange: (e) => (state.rated = e.target.checked) }),
         "Count it on the leaderboard",
       ),
       startButton,
@@ -127,15 +135,28 @@ export async function renderBattle(view, route, arg) {
 
   const frame = canvas.parentElement;
   const resize = () => {
-    const map = state.replay ? state.replay.map : maps.find((m) => m.slug === state.map);
+    const map = state.replay ? state.replay.map : state.map ? maps.find((m) => m.slug === state.map) : null;
+    if (!map) return;
     renderer.setMap(map, frame.clientWidth);
     if (state.replay && player.replay === state.replay) player.draw();
-    else renderer.drawPreview();
+    else if (serverAvailable) renderer.drawPreview();
   };
   const observer = new ResizeObserver(() => resize());
   observer.observe(frame);
 
   async function showPreview() {
+    if (!serverAvailable || playable.length < 2 || !state.map) {
+      state.replay = null;
+      state.matchId = null;
+      controls.setEnabled(false);
+      narrator.say(
+        serverAvailable
+          ? "Not enough bots to start a battle yet."
+          : "No server connection. Drop a replay.json onto the battlefield to watch it.",
+        { instant: true },
+      );
+      return;
+    }
     state.replay = null;
     state.matchId = null;
     controls.setEnabled(false);
@@ -147,16 +168,19 @@ export async function renderBattle(view, route, arg) {
     narrator.say(`${names[0]} faces ${names[1]} on ${mapName}. Press Start battle when you're ready.`);
   }
 
-  async function showReplay(replayData, match) {
-    const names = [match.bot_a, match.bot_b].map((n) => byName.get(n)?.display_name ?? n);
-    state.replay = new Replay(replayData, names);
-    state.matchId = match.id;
-    state.passable = state.replay.map.rows.join("").replace(/[#T]/g, "").length;
-    await renderer.setAvatars([0, 1].map((p) => state.replay.avatar(p)));
+  async function showReplay(replayData, match = null) {
+    const names = match
+      ? [match.bot_a, match.bot_b].map((n) => byName.get(n)?.display_name ?? n)
+      : (replayData.players || []).map((p) => byName.get(p.name)?.display_name ?? p.name);
+    const replay = new Replay(replayData, names);
+    state.replay = replay;
+    state.matchId = match?.id ?? null;
+    state.passable = replay.map.rows.join("").replace(/[#T]/g, "").length;
+    await renderer.setAvatars([0, 1].map((p) => replay.avatar(p)));
     resize();
     log.replaceChildren();
-    controls.setEnabled(true, state.replay.lastFrame, match.id);
-    player.load(state.replay);
+    controls.setEnabled(true, replay.lastFrame, state.matchId);
+    player.load(replay);
     player.play();
   }
 
@@ -183,7 +207,7 @@ export async function renderBattle(view, route, arg) {
   }
 
   async function startBattle() {
-    if (state.busy) return;
+    if (state.busy || !serverAvailable) return;
     state.busy = true;
     startButton.disabled = true;
     startButton.textContent = "Battling…";
@@ -209,18 +233,39 @@ export async function renderBattle(view, route, arg) {
     }
   }
 
+  async function openReplayFile(file) {
+    if (!file) return;
+    let data;
+    try {
+      data = await api.readReplay(file);
+    } catch {
+      narrator.say("That file isn't valid JSON. Drop a replay.json file.", { instant: true });
+      return;
+    }
+    try {
+      await showReplay(data, null);
+    } catch (error) {
+      state.replay = null;
+      state.matchId = null;
+      controls.setEnabled(false);
+      narrator.say(`That isn't a valid replay: ${error.message}`, { instant: true });
+    }
+  }
+
   // ---- pieces -------------------------------------------------------------------
   function trainerCard(p) {
     const team = TEAMS[p];
-    const portrait = sprite(avatarUrl(state.picks[p].avatar), 96, "");
+    const portrait = sprite(avatarUrl(state.picks[p].avatar ?? "builtin/penguin"), 96, "");
     const description = h("p", { class: "trainer__desc" });
     const select = h(
       "select",
       {
         class: "input",
         "aria-label": `${team.name} bot`,
+        disabled: playable.length === 0,
         onchange: (e) => {
           const bot = byName.get(e.target.value);
+          if (!bot) return;
           state.picks[p] = { bot: bot.name, avatar: bot.avatar };
           refresh();
           showPreview();
@@ -239,11 +284,16 @@ export async function renderBattle(view, route, arg) {
     const bar = h("div", { class: "hp" }, h("div", { class: "hp__fill" }));
 
     function refresh() {
-      const bot = byName.get(state.picks[p].bot);
-      portrait.src = avatarUrl(state.picks[p].avatar);
-      portrait.alt = `${bot.display_name} as ${state.picks[p].avatar.split("/")[1].replace(/-/g, " ")}`;
-      description.textContent = bot.description;
-      select.value = bot.name;
+      const bot = state.picks[p].bot ? byName.get(state.picks[p].bot) : null;
+      if (bot) {
+        portrait.src = avatarUrl(state.picks[p].avatar);
+        portrait.alt = `${bot.display_name} as ${state.picks[p].avatar.split("/")[1].replace(/-/g, " ")}`;
+        description.textContent = bot.description;
+        select.value = bot.name;
+      } else {
+        portrait.alt = "";
+        description.textContent = serverAvailable ? "No bot selected." : "No server connection.";
+      }
       avatarRow.replaceChildren(
         ...avatars.map((a) => {
           const chosen = a.id === state.picks[p].avatar;
@@ -256,6 +306,7 @@ export async function renderBattle(view, route, arg) {
               "aria-checked": String(chosen),
               title: a.name,
               "aria-label": a.name,
+              disabled: !serverAvailable,
               onclick: () => {
                 state.picks[p].avatar = a.id;
                 refresh();
@@ -403,6 +454,29 @@ export async function renderBattle(view, route, arg) {
     };
   }
 
+  // Drag a replay file onto the battlefield to watch it.
+  const dragOver = (e) => {
+    e.preventDefault();
+    canvas.classList.add("dropzone--over");
+  };
+  const dragLeave = () => canvas.classList.remove("dropzone--over");
+  const drop = async (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    canvas.classList.remove("dropzone--over");
+    await openReplayFile(e.dataTransfer?.files?.[0]);
+  };
+  canvas.addEventListener("dragover", dragOver);
+  canvas.addEventListener("dragleave", dragLeave);
+  canvas.addEventListener("drop", drop);
+  frame.addEventListener("dragover", dragOver);
+  frame.addEventListener("dragleave", dragLeave);
+  frame.addEventListener("drop", async (e) => {
+    e.preventDefault();
+    canvas.classList.remove("dropzone--over");
+    await openReplayFile(e.dataTransfer?.files?.[0]);
+  });
+
   // Keyboard: space plays or pauses, arrows step, unless you're typing in a form field.
   const onKey = (e) => {
     if (!state.replay || e.target.closest("input, select, textarea, button")) return;
@@ -416,7 +490,7 @@ export async function renderBattle(view, route, arg) {
   document.addEventListener("keydown", onKey);
 
   // ---- start ----------------------------------------------------------------------
-  if (route === "watch" && arg) {
+  if (route === "watch" && arg && serverAvailable) {
     try {
       const match = await api.match(arg);
       state.picks = [
@@ -431,13 +505,24 @@ export async function renderBattle(view, route, arg) {
       await showPreview();
       narrator.say(`That match couldn't be loaded: ${error.message}`, { instant: true });
     }
-  } else {
+  } else if (serverAvailable && playable.length >= 2 && state.map) {
     await showPreview();
+  } else {
+    controls.setEnabled(false);
+    narrator.say(
+      serverAvailable
+        ? "Not enough bots to start a battle yet."
+        : "No server connection. Drop a replay.json onto the battlefield to watch it.",
+      { instant: true },
+    );
   }
 
   return () => {
     player.pause();
     observer.disconnect();
     document.removeEventListener("keydown", onKey);
+    canvas.removeEventListener("dragover", dragOver);
+    canvas.removeEventListener("dragleave", dragLeave);
+    canvas.removeEventListener("drop", drop);
   };
 }

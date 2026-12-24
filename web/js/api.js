@@ -31,4 +31,14 @@ export const api = {
   createMatch: (body) => postJson("/matches", body),
   previewAvatar: (form) => request("/avatars/preview", { method: "POST", body: form }),
   uploadAvatar: (form) => request("/avatars", { method: "POST", body: form }),
+  // Reads a replay file dropped onto the battlefield, so a match can be watched
+  // without a running server.
+  readReplay: async (file) => {
+    const text = await file.text();
+    try {
+      return JSON.parse(text);
+    } catch {
+      throw new Error("not valid JSON");
+    }
+  },
 };
