@@ -9,6 +9,16 @@ import { Replay } from "../replay.js";
 
 const DEFAULT_PICKS = ["pebble", "magpie"];
 const DEFAULT_MAP = "first-snow";
+const PLAYBACK_SPEED_KEY = "frostline-playback-speed";
+
+function getSavedPlaybackSpeed() {
+  try {
+    const speed = Number(localStorage.getItem(PLAYBACK_SPEED_KEY));
+    return SPEEDS.includes(speed) ? speed : 10;
+  } catch {
+    return 10;
+  }
+}
 
 export async function renderBattle(view, route, arg) {
   const [bots, maps, avatars] = await Promise.all([api.bots(), api.maps(), api.avatars()]);
@@ -39,6 +49,7 @@ export async function renderBattle(view, route, arg) {
     matchId: null,
     busy: false,
   };
+  const initialPlaybackSpeed = getSavedPlaybackSpeed();
   if (route === "battle" && byName.get(arg)?.available) {
     state.picks[0] = { bot: arg, avatar: byName.get(arg).avatar };
   }
@@ -111,6 +122,8 @@ export async function renderBattle(view, route, arg) {
   const renderer = new Renderer(canvas);
   await renderer.init();
   const player = new Player(renderer, onFrame);
+
+  player.speed = initialPlaybackSpeed;
 
   const frame = canvas.parentElement;
   const resize = () => {
@@ -336,9 +349,24 @@ export async function renderBattle(view, route, arg) {
     const turnLabel = h("span", { class: "turn-label" }, "Turn 0");
     const speed = h(
       "select",
-      { class: "input input--small", "aria-label": "Speed", onchange: (e) => (player.speed = Number(e.target.value)) },
-      SPEEDS.map((s) => h("option", { value: s, selected: s === 10 }, `${s} turns/s`)),
+      {
+        class: "input input--small",
+        "aria-label": "Speed",
+        onchange: (e) => {
+          const selectedSpeed = Number(e.target.value);
+          player.speed = selectedSpeed;
+
+          try {
+            localStorage.setItem(PLAYBACK_SPEED_KEY, String(selectedSpeed));
+          } catch {
+            // Storage may be unavailable.
+          }
+        },
+      },
+      SPEEDS.map((s) => h("option", { value: s }, `${s} turns/s`)),
     );
+
+    speed.value = String(initialPlaybackSpeed);
     const download = h("a", { class: "link-quiet", download: "replay.json" }, "Download replay");
     const buttons = [
       button("Back to start", "first", () => player.step(-Infinity)),
