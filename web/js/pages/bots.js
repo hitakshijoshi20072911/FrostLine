@@ -55,7 +55,11 @@ function botRow(bot) {
         bot.available ? null : h("span", { class: "tag tag--warn" }, "not built"),
       ),
       h("p", { class: "roster__desc" }, bot.description),
-      h("p", { class: "roster__meta" }, `by ${bot.author}, rated ${bot.rating.toFixed(0)} after ${bot.games} games`),
+      h(
+        "p",
+        { class: "roster__meta" },
+        `by ${bot.author}, rated ${bot.rating.toFixed(0)} after ${bot.games} ${bot.games === 1 ? "game" : "games"}`,
+      ),
     ),
     bot.available ? h("a", { class: "btn", href: `#/battle/${bot.name}` }, "Challenge") : null,
   );
