@@ -99,6 +99,7 @@ public class Bot {
         return null;
     }
 
+    // Reads the initial game state and stores player and map information.
     static void initialize(Map<String, Object> init) {
         me = number(init.get("you"));
         enemy = 1 - me;
@@ -114,6 +115,7 @@ public class Bot {
         enemyBaseY = number(enemyBase.get(1));
     }
 
+    // Processes the current turn, assigns unit movements, and decides whether to spawn.
     static void processTurn(Map<String, Object> msg) {
         turn = number(msg.get("turn"));
 
@@ -302,6 +304,7 @@ public class Bot {
         }
     }
 
+    // Reads JSON messages and responds to initialization, turn, and end events.
     public static void main(String[] args) throws Exception {
         BufferedReader input = new BufferedReader(
             new InputStreamReader(System.in));

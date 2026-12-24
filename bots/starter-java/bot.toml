@@ -1,6 +1,6 @@
 name = "java-starter"
 display_name = "Java Starter"
-author = "frostline-team"
+author = "aniketwebdev1"
 language = "custom"
 command = ["java", "Bot.java"]
 avatar = "builtin/snow-hare"
