@@ -20,6 +20,7 @@ import shutil
 import subprocess
 import sys
 import uuid
+import webbrowser
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
@@ -224,7 +225,10 @@ def cmd_play(settings: Settings, args: argparse.Namespace) -> int:
     for fault in record.faults:
         _warn(f"player {fault['player']} turn {fault['turn']}: {fault['kind']}: {fault['detail']}")
     print(f"  Replay: {_shown(settings, settings.replays_dir / f'{record.id}.json')}")
-    print(f"  Watch:  http://127.0.0.1:8000/#/watch/{record.id}   (server: arena serve)\n")
+    watch_url = f"http://127.0.0.1:8000/#/watch/{record.id}"
+    print(f"  Watch:  {watch_url}   (server: arena serve)\n")
+    if getattr(args, "open", False):
+        webbrowser.open(watch_url)
     return 0
 
 
@@ -419,6 +423,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--seed", type=int, help="match seed (random if omitted)")
     p.add_argument("--turns", type=int, help="override the number of turns")
     p.add_argument("--rated", action="store_true", help="update the leaderboard with this result")
+    p.add_argument("--open", action="store_true", help="open the Watch link in your web browser")
 
     p = add("check", cmd_check, "validate maps and run bots through a short gauntlet (used by CI)")
     p.add_argument("bots", nargs="*", help="bot names (default: all)")
