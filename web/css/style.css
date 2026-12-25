@@ -603,6 +603,12 @@ canvas {
   font-size: var(--step--1);
   color: var(--ink-soft);
 }
+.map-description {
+  min-height: 2.6em;
+  margin: 0;
+  max-width: 70ch;
+  color: var(--ink-soft);
+}
 .setup__row {
   display: flex;
   flex-wrap: wrap;

@@ -64,11 +64,13 @@ export async function renderBattle(view, route, arg) {
   const log = h("ol", { class: "log__list" });
 
   const startButton = h("button", { class: "btn btn--primary", type: "button", onclick: startBattle }, "Start battle");
+  const mapDescription = h("p", { class: "map-description", "aria-live": "polite" });
   const setup = h(
     "section",
     { class: "panel setup", "aria-labelledby": "setup-title" },
     h("h2", { id: "setup-title", class: "panel__title" }, "Choose the battlefield"),
     h("div", { class: "map-picker", role: "radiogroup", "aria-label": "Map" }, maps.map(mapOption)),
+    mapDescription,
     h(
       "div",
       { class: "setup__row" },
@@ -117,6 +119,8 @@ export async function renderBattle(view, route, arg) {
       h("details", { class: "panel log" }, h("summary", { class: "panel__title" }, "Play-by-play"), log),
     ),
   );
+
+  syncMapPicker();
 
   // ---- rendering ----------------------------------------------------------------
   const renderer = new Renderer(canvas);
@@ -327,6 +331,8 @@ export async function renderBattle(view, route, arg) {
     setup
       .querySelectorAll(".map-option")
       .forEach((o) => o.setAttribute("aria-checked", String(o.dataset.slug === state.map)));
+    const selectedMap = maps.find((m) => m.slug === state.map) ?? maps[0];
+    mapDescription.textContent = selectedMap?.description ?? "";
   }
 
   function playbackControls() {
