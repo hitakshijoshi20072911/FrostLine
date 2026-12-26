@@ -8,6 +8,8 @@
 
 #include <array>
 #include <chrono>
+#include <cstdio>
+#include <exception>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -121,9 +123,7 @@ int command_validate_maps(const std::vector<std::string>& paths) {
   return all_ok ? kExitOk : kExitFailure;
 }
 
-}  // namespace
-
-int main(int argc, char** argv) {
+int run_cli(int argc, char** argv) {
   const std::vector<std::string> args(argv + 1, argv + argc);
   if (args.empty()) return print_usage();
 
@@ -141,4 +141,17 @@ int main(int argc, char** argv) {
     return command_validate_maps({args.begin() + 1, args.end()});
   }
   return print_usage();
+}
+
+}  // namespace
+
+int main(int argc, char** argv) {
+  try {
+    return run_cli(argc, argv);
+  } catch (const std::exception& e) {
+    std::fprintf(stderr, "fatal: %s\n", e.what());
+    return kExitFailure;
+  } catch (...) {
+    return kExitFailure;
+  }
 }

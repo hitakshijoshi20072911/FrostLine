@@ -24,7 +24,7 @@ class ScriptedBot final : public Controller {
     const json msg = json::parse(line);
     received_.push_back(msg);
     if (msg["type"] == "init") {
-      outbox_.push_back(R"({"type":"ready","name":"scripted"})");
+      outbox_.emplace_back(R"({"type":"ready","name":"scripted"})");
     } else if (msg["type"] == "turn") {
       if (msg["turn"] == crash_on_turn_) {
         dead_ = true;

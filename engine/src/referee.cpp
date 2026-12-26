@@ -66,6 +66,7 @@ class MatchRun {
 
   MatchOutcome play() {
     std::vector<Claim> initial_claims;
+    initial_claims.reserve(static_cast<std::size_t>(kPlayerCount));
     for (int p = 0; p < kPlayerCount; ++p)
       initial_claims.push_back({state_.map().bases[static_cast<std::size_t>(p)], p});
     frames_.push_back(make_frame(state_, initial_claims, {}));
