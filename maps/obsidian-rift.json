@@ -1,0 +1,23 @@
+{
+  "name": "Obsidian Rift",
+  "author": "JodeepMadamanchi",
+  "description": "A 16x16 symmetrical map split by pine-and-rock ridges with a central crystal canyon and flanking lanes.",
+  "rows": [
+    "................",
+    ".A..T..##..T....",
+    "....#..*...#....",
+    "..T.##....##..T.",
+    "...*...TT...*...",
+    "..##..#..#..##..",
+    ".#....*..*....#.",
+    "....T..##..T....",
+    "....T..##..T....",
+    ".#....*..*....#.",
+    "..##..#..#..##..",
+    "...*...TT...*...",
+    ".T..##....##.T..",
+    "....#...*..#....",
+    "....T..##..T..B.",
+    "................"
+  ]
+}
