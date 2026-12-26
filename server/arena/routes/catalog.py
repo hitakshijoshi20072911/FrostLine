@@ -13,7 +13,7 @@ from arena import engine
 from arena.pixelate import SIZES, AvatarError, pixelate, to_png
 from arena.registry import discover_avatars
 from arena.routes import get_arena
-from arena.schemas import AvatarOut, BotOut, HealthOut, MapOut
+from arena.schemas import AvatarOut, BotOut, BotStatsOut, HealthOut, MapOut
 from arena.services import Arena
 
 router = APIRouter()
@@ -43,6 +43,14 @@ def get_bot(name: str, arena: ArenaDep) -> BotOut:
         if standing.bot.name == name:
             return BotOut.from_standing(standing)
     raise HTTPException(404, f"unknown bot {name!r}")
+
+
+@router.get("/bots/{name}/stats", response_model=BotStatsOut)
+def bot_stats(name: str, arena: ArenaDep) -> BotStatsOut:
+    """Aggregated win rates, scores and fault counts for one bot."""
+    if name not in arena.bots():
+        raise HTTPException(404, f"unknown bot {name!r}")
+    return BotStatsOut(**arena.bot_stats(name))
 
 
 @router.get("/maps", response_model=list[MapOut])

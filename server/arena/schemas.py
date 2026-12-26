@@ -141,3 +141,30 @@ class MatchOut(BaseModel):
             rating_delta=round(r.rating_delta, 1),
             replay_url=f"/api/matches/{r.id}/replay",
         )
+
+
+class BotStatsOut(BaseModel):
+    """Aggregated statistics for one bot, computed from the matches table."""
+
+    name: str
+    games: int = 0
+    wins: int = 0
+    losses: int = 0
+    draws: int = 0
+    win_rate: float = 0.0
+    win_rate_overall: float = 0.0
+    win_rate_per_map: dict[str, float] = Field(default_factory=dict)
+    win_rate_by_map: dict[str, float] = Field(default_factory=dict)
+    win_rates_by_map: dict[str, float] = Field(default_factory=dict)
+    by_map: list[dict[str, Any]] = Field(default_factory=list)
+    maps: list[dict[str, Any]] = Field(default_factory=list)
+    per_map: list[dict[str, Any]] = Field(default_factory=list)
+    map_stats: list[dict[str, Any]] = Field(default_factory=list)
+    average_final_score: float = 0.0
+    average_score: float = 0.0
+    avg_final_score: float = 0.0
+    avg_score: float = 0.0
+    fault_counts: dict[str, int] = Field(default_factory=dict)
+    faults: dict[str, int] = Field(default_factory=dict)
+    fault_count: int = 0
+    total_faults: int = 0
