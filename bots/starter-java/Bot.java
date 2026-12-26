@@ -1,3 +1,35 @@
+/*
+ * FrostLine bot communication protocol:
+ *
+ * The engine sends newline-delimited JSON messages through standard input.
+ *
+ * 1. Init message:
+ *    - Sent once when the bot starts.
+ *    - type: "init"
+ *    - Important fields used by this bot:
+ *      you, width, height, spawn_cost, max_units, rows, and bases.
+ *    - The bot initializes its player, map, and enemy base information.
+ *    - It replies with {"type":"ready","name":"java-starter"}.
+ *
+ * 2. Turn message:
+ *    - Sent for each game turn.
+ *    - type: "turn"
+ *    - Important fields used by this bot:
+ *      turn, energy, owners, and units.
+ *    - Each unit contains id, owner, x, and y.
+ *    - The bot replies with a JSON object containing:
+ *      turn: the current turn number,
+ *      orders: unit movement orders (unit ID and direction),
+ *      spawn: whether to spawn a new unit.
+ *
+ * 3. End message:
+ *    - type: "end"
+ *    - Signals that the game is over.
+ *    - The bot exits its input loop without sending a response.
+ *
+ * Each response is written as one JSON line to standard output.
+ */
+
 import java.io.*;
 import java.util.*;
 
