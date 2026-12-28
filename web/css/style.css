@@ -952,3 +952,34 @@ h2.page__title {
     transition: none !important;
   }
 }
+/* Keyboard shortcuts help */
+.keyboard-help {
+  margin-top: 10px;
+  padding: 10px 14px;
+  background: var(--snow);
+  color: var(--ink);
+  border: var(--border);
+  border-radius: var(--radius);
+}
+
+.keyboard-help summary {
+  cursor: pointer;
+  font-family: var(--display);
+  font-weight: 600;
+}
+.keyboard-help ul {
+  margin: 10px 0 0;
+  padding-left: 20px;
+}
+
+.keyboard-help li {
+  margin: 6px 0;
+}
+
+.keyboard-help kbd {
+  padding: 2px 6px;
+  background: var(--snow-deep);
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  font-family: var(--display);
+}

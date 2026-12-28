@@ -61,6 +61,18 @@ export async function renderBattle(view, route, arg) {
   const narrator = new Narrator(text, live);
   const cards = [0, 1].map((p) => trainerCard(p));
   const controls = playbackControls();
+  const keyboardHelp = h(
+  "details",
+  { class: "keyboard-help" },
+  h("summary", {}, "Keyboard shortcuts"),
+  h(
+    "ul",
+    {},
+    h("li", {}, h("kbd", {}, "Space"), " Play / Pause"),
+    h("li", {}, h("kbd", {}, "←"), " Previous turn"),
+    h("li", {}, h("kbd", {}, "→"), " Next turn")
+  )
+);
   const log = h("ol", { class: "log__list" });
 
   const startButton = h("button", { class: "btn btn--primary", type: "button", onclick: startBattle }, "Start battle");
@@ -112,6 +124,7 @@ export async function renderBattle(view, route, arg) {
           h("div", { class: "field__frame" }, canvas),
           h("div", { class: "textbox" }, text, h("span", { class: "textbox__caret", "aria-hidden": "true" }), live),
           controls.el,
+          keyboardHelp,
         ),
         cards[1].el,
       ),
