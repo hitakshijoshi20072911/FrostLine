@@ -5,13 +5,14 @@
 // tested without spawning anything.
 
 #include <chrono>
+#include <cstdint>
 #include <memory>
 #include <string>
 #include <vector>
 
 namespace frostline {
 
-enum class ReadStatus { Line, Timeout, Closed };
+enum class ReadStatus : std::uint8_t { Line, Timeout, Closed };
 
 struct ReadResult {
   ReadStatus status = ReadStatus::Timeout;

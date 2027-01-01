@@ -41,6 +41,8 @@ inline MapLoadResult parse_rows(const std::vector<std::string>& rows) {
 inline Map make_map(const std::vector<std::string>& rows) {
   MapLoadResult result = parse_rows(rows);
   REQUIRE_MESSAGE(result.map.has_value(), (result.errors.empty() ? "" : result.errors.front()));
+  // REQUIRE_MESSAGE above aborts the test if the map is empty.
+  // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
   return *result.map;
 }
 

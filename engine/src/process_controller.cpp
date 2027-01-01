@@ -111,6 +111,8 @@ class ProcessController final : public Controller {
   void stop() override {
     if (stopped_) return;
     stopped_ = true;
+    // A failed close is harmless: stop() below ends the process anyway.
+    // NOLINTNEXTLINE(bugprone-unused-return-value)
     process_.close(reproc::stream::in);  // well-behaved bots exit when stdin closes
     process_.stop(shutdown_sequence());
   }

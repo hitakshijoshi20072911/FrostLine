@@ -1,5 +1,6 @@
 #include "frostline/map.hpp"
 
+#include <array>
 #include <deque>
 #include <fstream>
 #include <functional>
@@ -148,8 +149,8 @@ MapLoadResult parse_map(const nlohmann::json& doc) {
     return result;
   }
 
-  int base_count[kPlayerCount] = {0, 0};
-  map.tiles.reserve(static_cast<std::size_t>(map.width * map.height));
+  std::array<int, kPlayerCount> base_count{};
+  map.tiles.reserve(static_cast<std::size_t>(map.width) * static_cast<std::size_t>(map.height));
   for (int y = 0; y < map.height; ++y) {
     for (int x = 0; x < map.width; ++x) {
       const char c = map.rows[static_cast<std::size_t>(y)][static_cast<std::size_t>(x)];
@@ -163,7 +164,7 @@ MapLoadResult parse_map(const nlohmann::json& doc) {
       if (c == 'A' || c == 'B') {
         const int player = c == 'A' ? 0 : 1;
         map.bases[static_cast<std::size_t>(player)] = {x, y};
-        ++base_count[player];
+        ++base_count[static_cast<std::size_t>(player)];
       } else if (*tile == Tile::Crystal) {
         map.crystals.push_back({x, y});
       }
