@@ -110,3 +110,21 @@ def test_match_lifecycle(client: TestClient) -> None:
     board = {row["name"]: row for row in client.get("/api/leaderboard").json()}
     assert board["pebble"]["games"] == 1
     assert board["pebble"]["rating"] != board["drifter"]["rating"]
+
+
+@needs_engine
+def test_bot_stats(client: TestClient) -> None:
+    for seed in (1, 2):
+        response = client.post(
+            "/api/matches",
+            json={"bot_a": "pebble", "bot_b": "drifter", "map": "first-snow", "seed": seed},
+        )
+        assert response.status_code == 201, response.text
+
+    stats = client.get("/api/bots/pebble/stats").json()
+    assert stats["name"] == "pebble"
+    assert stats["games"] == 2
+    assert stats["wins"] + stats["losses"] + stats["draws"] == 2
+    assert "first-snow" in stats["win_rate_per_map"]
+    assert stats["average_final_score"] >= 0
+    assert client.get("/api/bots/nobody/stats").status_code == 404
