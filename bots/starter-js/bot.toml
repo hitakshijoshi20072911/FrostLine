@@ -1,0 +1,7 @@
+name = "pika"
+display_name = "Pika"
+author = "Bhavnoor9407"
+language = "custom"
+command = ["node", "bot.js"]
+avatar = "builtin/pika"
+description = "The JavaScript starter bot. Spreads out like Pebble and prefers nearby crystals."
