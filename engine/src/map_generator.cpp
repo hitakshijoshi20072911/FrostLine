@@ -8,15 +8,13 @@
 namespace frostline {
 
 std::vector<std::string> generate_map_rows(std::uint32_t seed, int width, int height) {
-  if (width < kMinMapSide || width > kMaxMapSide || height < kMinMapSide ||
-      height > kMaxMapSide) {
+  if (width < kMinMapSide || width > kMaxMapSide || height < kMinMapSide || height > kMaxMapSide) {
     throw std::invalid_argument("Map dimensions must be between 8 and 64");
   }
 
   std::mt19937 rng(seed);
 
-  std::vector<std::string> rows(static_cast<std::size_t>(height),
-                                std::string(static_cast<std::size_t>(width), '.'));
+  std::vector<std::string> rows(static_cast<std::size_t>(height), std::string(static_cast<std::size_t>(width), '.'));
 
   const int middle_row = height / 2;
 
