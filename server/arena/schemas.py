@@ -37,6 +37,7 @@ class BotOut(BaseModel):
     wins: int
     losses: int
     draws: int
+    rating_history: list[float]
 
     @classmethod
     def from_standing(cls, s: Standing) -> BotOut:
@@ -57,7 +58,9 @@ class BotOut(BaseModel):
             wins=s.wins,
             losses=s.losses,
             draws=s.draws,
+            rating_history=s.rating_history,
         )
+        
 
 
 class MapOut(BaseModel):

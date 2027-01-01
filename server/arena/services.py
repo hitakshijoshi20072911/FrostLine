@@ -13,7 +13,12 @@ from sqlalchemy.orm import Session
 
 from arena import engine
 from arena.config import Settings
-from arena.db import BotRecord, Database, MatchRecord
+from arena.db import (
+    BotRecord,
+    Database,
+    MatchRecord,
+    RatingHistoryRecord,
+)
 from arena.ratings import START_RATING, elo_update
 from arena.registry import AvatarInfo, BotInfo, MapInfo, discover_avatars, discover_bots, discover_maps
 
@@ -34,6 +39,7 @@ class Standing:
     wins: int
     losses: int
     draws: int
+    rating_history: list[float]
 
 
 class Arena:
@@ -144,7 +150,19 @@ class Arena:
         new_a, new_b = elo_update(a.rating, b.rating, record.winner)
         delta = new_a - a.rating
         a.rating, b.rating = new_a, new_b
-        session.add_all([a, b])
+        session.add_all([a, b])    
+        session.add_all([
+            RatingHistoryRecord(
+                bot_name=a.name,
+                match_id=record.id,
+                rating=new_a,
+            ),
+            RatingHistoryRecord(
+                bot_name=b.name,
+                match_id=record.id,
+                rating=new_b,
+            ),
+        ])
         return delta
 
     def round_robin(

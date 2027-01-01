@@ -55,6 +55,18 @@ class MatchRecord(Base):
     faults: Mapped[list[dict[str, object]]] = mapped_column(JSON, default=list)
     rating_delta: Mapped[float] = mapped_column(Float, default=0.0)  # change for bot A; B got the opposite
 
+class RatingHistoryRecord(Base):
+    __tablename__ = "rating_history"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    bot_name: Mapped[str] = mapped_column(String(32), index=True)
+    match_id: Mapped[str] = mapped_column(String(32))
+    rating: Mapped[float] = mapped_column(Float)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=_utcnow,
+        index=True,
+    )
 
 class Database:
     def __init__(self, url: str) -> None:
