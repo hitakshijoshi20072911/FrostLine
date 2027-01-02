@@ -2,6 +2,7 @@
 add_library(
   frostline_core STATIC
   src/map.cpp
+  src/map_generator.cpp
   src/game.cpp
   src/protocol.cpp
   src/referee.cpp
@@ -22,6 +23,7 @@ if(FROSTLINE_BUILD_TESTS)
     frostline-engine-tests
     tests/test_main.cpp
     tests/test_map.cpp
+    tests/test_map_generator.cpp
     tests/test_game.cpp
     tests/test_protocol.cpp
     tests/test_referee.cpp

@@ -2,12 +2,15 @@
 //
 //   frostline-engine run <match.json>             play one match, print the result as JSON
 //   frostline-engine validate-map <map.json>...   check maps, one JSON line per file
+//   frostline-engine generate-map --seed <number> --size <width>x<height>
 //   frostline-engine version
 //
 // Output on stdout is always JSON so the Python tooling can parse it.
 
 #include <array>
+#include <charconv>
 #include <chrono>
+#include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -20,6 +23,7 @@
 
 #include "frostline/controller.hpp"
 #include "frostline/map.hpp"
+#include "frostline/map_generator.hpp"
 #include "frostline/match_spec.hpp"
 #include "frostline/referee.hpp"
 
@@ -56,8 +60,90 @@ int print_usage() {
   std::cerr << "usage:\n"
                "  frostline-engine run <match.json>\n"
                "  frostline-engine validate-map <map.json> [more maps...]\n"
+               "  frostline-engine generate-map --seed <number> --size <width>x<height>\n"
                "  frostline-engine version\n";
   return kExitUsage;
+}
+
+bool parse_integer(const std::string& value, std::uint32_t& result) {
+  const char* begin = value.data();
+  const char* end = begin + value.size();
+  const auto parsed = std::from_chars(begin, end, result);
+  return parsed.ec == std::errc{} && parsed.ptr == end;
+}
+
+bool parse_size(const std::string& value, int& width, int& height) {
+  const std::size_t separator = value.find('x');
+  if (separator == std::string::npos || value.find('x', separator + 1) != std::string::npos) {
+    return false;
+  }
+
+  const std::string width_text = value.substr(0, separator);
+  const std::string height_text = value.substr(separator + 1);
+  std::uint32_t parsed_width = 0;
+  std::uint32_t parsed_height = 0;
+
+  if (!parse_integer(width_text, parsed_width) || !parse_integer(height_text, parsed_height) || parsed_width > 64 ||
+      parsed_height > 64) {
+    return false;
+  }
+
+  width = static_cast<int>(parsed_width);
+  height = static_cast<int>(parsed_height);
+  return true;
+}
+
+int command_generate_map(const std::vector<std::string>& args) {
+  std::uint32_t seed = 0;
+  int width = 0;
+  int height = 0;
+  bool has_seed = false;
+  bool has_size = false;
+
+  for (std::size_t i = 1; i < args.size(); i += 2) {
+    if (i + 1 >= args.size()) {
+      return print_errors({"missing value for " + args[i]});
+    }
+
+    if (args[i] == "--seed" && !has_seed) {
+      if (!parse_integer(args[i + 1], seed)) {
+        return print_errors({"seed must be an unsigned 32-bit integer"});
+      }
+      has_seed = true;
+    } else if (args[i] == "--size" && !has_size) {
+      if (!parse_size(args[i + 1], width, height)) {
+        return print_errors({"size must be formatted as WIDTHxHEIGHT, with sides from 8 to 64"});
+      }
+      has_size = true;
+    } else {
+      return print_errors({"unknown or duplicate option: " + args[i]});
+    }
+  }
+
+  if (!has_seed || !has_size) {
+    return print_errors({"both --seed and --size are required"});
+  }
+
+  try {
+    const auto rows = frostline::generate_map_rows(seed, width, height);
+    const json map_doc = {
+        {"name", "Generated map"},
+        {"author", "FrostLine map generator"},
+        {"description", "Generated with seed " + std::to_string(seed)},
+        {"rows", rows},
+    };
+
+    const auto validation = frostline::parse_map(map_doc);
+    if (!validation.map) return print_errors(validation.errors);
+
+    json output = map_doc;
+    output["ok"] = true;
+    output["seed"] = seed;
+    std::cout << output.dump(2) << '\n';
+    return kExitOk;
+  } catch (const std::exception& error) {
+    return print_errors({error.what()});
+  }
 }
 
 int command_run(const fs::path& spec_path) {
@@ -139,6 +225,9 @@ int main(int argc, char** argv) {
   if (command == "run" && args.size() == 2) return command_run(args[1]);
   if (command == "validate-map" && args.size() >= 2) {
     return command_validate_maps({args.begin() + 1, args.end()});
+  }
+  if (command == "generate-map") {
+    return command_generate_map(args);
   }
   return print_usage();
 }
